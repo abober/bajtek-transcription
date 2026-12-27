@@ -14,6 +14,25 @@ That’s where our Guild comes in. Twoflower puts down his iconograph and zooms 
 
 Start by generating two sample pages on your Mac. The first exercise uses Apple Vision, the text recognition software built into macOS. You can try it without downloading a model or setting up a cloud account.
 
+## Why a Mac, and what resources do you need?
+
+**A browser is enough to read and search.** This guide uses a Mac at the start, when we need to extract text from scans. Our [Swift program](vision.swift) uses [Apple Vision](https://developer.apple.com/documentation/vision/recognizing-text-in-images) to get the text, line positions and recognition confidence together. Twoflower can then go back to the exact spot on the page. Once the tools and any selected models are installed, the entire workflow runs locally without sending scans to an OCR service or paying for API calls.
+
+On Apple silicon, [the CPU and GPU share memory](https://developer.apple.com/videos/play/wwdc2020/10686/). [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#metal-build) uses the GPU through Metal. You can run the models without a separate graphics card, and the same memory must also accommodate macOS and open apps. The Guild itself runs in Python. On Linux or Windows you would need to replace the Vision step and adapt the commands in this guide. We have not tested that setup.
+
+| What you want to do | Additional model files on disk | Memory during use |
+|---|---:|---|
+| Read a PDF, edit by hand and search the index | No model downloads | The OCR process peaked at about 0.89 GB of resident memory (RSS) in our trial |
+| Ask Bielik 11B Q5 for edits and tags | 7.9 GB | About 10.5 GiB for weights and context cache |
+| Check crops with Qwen3-VL 8B Q4 | 6.2 GB including the image projector | About 8.0 GiB for weights, projector and context cache |
+| Get another reading from Bielik OCR Vision Q4 | 6.0 GB for the GGUF file alone | Optional Ollama setup. We did not measure its memory use |
+
+**We tested an Apple M5 with 24 GB of memory, one model at a time.** On a 16 GB machine, start with OCR alone. When trying a model, close unused apps and watch memory pressure in Activity Monitor. We have not established a RAM minimum. The Bielik and Qwen estimates use the weight and context cache sizes reported by llama.cpp b12444 with a 16,384-token context and a single job. Compute buffers and the OS need additional memory. Longer contexts need more memory.
+
+**How much disk space should you reserve?** The two main models take up 14.1 GB on disk together. After installing the tools, allow roughly 20 GB of free space for those models and one issue. With the extra OCR model and a copy in Ollama, plan for about 35 GB. Allow more space for each issue’s PDF, previews and results. You only need to download the models once.
+
+In a single trial on this Mac, the [first step](vision.swift) processed 32 pages of issue 1/1985 in 6.96 seconds. The source PDF took up 46.3 MB. JPEG previews and OCR lines in JSON added 34.7 MB. The timer stopped before column ordering, editing and human review.
+
 ## 1. Prepare a Mac and try the example
 
 Download the ZIP from **Code**, extract it to a short path outside cloud-synced folders and open Terminal in the directory containing this file. You need macOS with Polish support in Apple Vision, Xcode tools (`xcode-select --install`), Python 3.11+ with SQLite FTS5 and the sqlite3 command. Optional [SWI-Prolog](https://www.swi-prolog.org/Download.html) provides swipl. With Homebrew you can use `brew install python swi-prolog`. No pip packages are needed. Try the first run without models.

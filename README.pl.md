@@ -14,6 +14,25 @@ Tak powstała nasza Gildia. Dwukwiat odkłada ikonograf i powiększa skan. March
 
 Zacznij od dwóch przykładowych stron, które wygenerujesz na Macu. Tekst odczyta wbudowany w macOS mechanizm Apple Vision. Na tym etapie nie musisz pobierać modeli ani zakładać konta w chmurze.
 
+## Dlaczego Mac i ile zasobów potrzebujesz?
+
+**Do czytania i wyszukiwania wystarczy przeglądarka.** Mac jest potrzebny na początku tej instrukcji, gdy ze skanu trzeba wydobyć tekst. Nasz [program w Swifcie](vision.swift) korzysta z [Apple Vision](https://developer.apple.com/documentation/vision/recognizing-text-in-images). Dostajemy od razu tekst, położenie wierszy i ocenę pewności odczytu. Dzięki temu Dwukwiat może wrócić do konkretnego miejsca na stronie. Po instalacji narzędzi i pobraniu wybranych modeli cały proces działa lokalnie, bez wysyłania skanów do usługi OCR i bez opłat za wywołania API.
+
+Na Macu z Apple Silicon [procesor i układ graficzny dzielą pamięć](https://developer.apple.com/videos/play/wwdc2020/10686/). [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#metal-build) korzysta z GPU przez Metal. Dlatego nie trzeba osobnej karty graficznej, a w tej samej pamięci muszą się zmieścić także macOS i otwarte aplikacje. Sama Gildia działa w Pythonie. Na Linuksie lub Windows trzeba byłoby zastąpić etap Vision i dostosować polecenia z poradnika. Nie testowaliśmy takiej konfiguracji.
+
+| Co chcesz zrobić | Dodatkowe pliki modeli na dysku | Pamięć podczas pracy |
+|---|---:|---|
+| Odczytać PDF, poprawić tekst ręcznie i przeszukać indeks | Bez pobierania modeli | W próbie proces OCR osiągnął około 0,89 GB pamięci rezydentnej (RSS) |
+| Poprosić Bielika 11B Q5 o redakcję i tagi | 7,9 GB | Około 10,5 GiB na wagi i pamięć kontekstu |
+| Sprawdzić wycinki z Qwen3-VL 8B Q4 | 6,2 GB łącznie z projektorem obrazu | Około 8,0 GiB na wagi, projektor i pamięć kontekstu |
+| Uzyskać kolejny odczyt z Bielika OCR Vision Q4 | 6,0 GB za sam plik GGUF | Opcjonalny wariant z Ollamą. Nie mierzyliśmy jego pamięci |
+
+**Sprawdzony zestaw to Apple M5 z 24 GB pamięci, jeden model naraz.** Na komputerze z 16 GB zacznij od samego OCR. Przy próbie z modelem zamknij zbędne aplikacje i obserwuj presję pamięci w Monitorze aktywności. Nie ustaliliśmy minimalnej ilości RAM. Liczby dla Bielika i Qwena to szacunki z rozmiaru wag i buforów kontekstu zgłoszonych przez llama.cpp b12444 przy 16 384 tokenach i jednym zadaniu. Do tego dochodzą bufory obliczeniowe i system. Dłuższy kontekst potrzebuje więcej pamięci.
+
+**Ile miejsca zostawić?** Dwa główne modele zajmują na dysku łącznie 14,1 GB. Po zainstalowaniu narzędzi zarezerwuj orientacyjnie 20 GB wolnego miejsca na te modele i pracę nad jednym numerem. Z dodatkowym OCR i kopią modelu w Ollamie zaplanuj około 35 GB. Na kolejne numery dolicz PDF-y, podglądy i wyniki. Modele wystarczy pobrać raz.
+
+W pojedynczej próbie na tym Macu [pierwszy etap](vision.swift) przetworzył 32 strony numeru 1/1985 w 6,96 s. Oryginalny PDF zajmował 46,3 MB. Podglądy JPEG i wiersze OCR w JSON zajęły dodatkowo 34,7 MB. Pomiar kończy się przed układaniem szpalt, redakcją i kontrolą człowieka.
+
 ## 1. Przygotuj Maca i uruchom przykład
 
 Pobierz ZIP z menu **Code**, rozpakuj do krótkiej ścieżki poza folderami synchronizowanymi z chmurą i otwórz Terminal w katalogu z tym plikiem. Potrzebujesz macOS z obsługą języka polskiego w Apple Vision, narzędzi Xcode (`xcode-select --install`), Pythona 3.11+ z SQLite FTS5 i polecenia sqlite3. Opcjonalny [SWI-Prolog](https://www.swi-prolog.org/Download.html) instaluje też polecenie swipl. Z Homebrew możesz użyć `brew install python swi-prolog`. Nie potrzeba bibliotek pip. Pierwszą próbę wykonaj bez modeli.
