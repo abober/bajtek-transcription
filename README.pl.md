@@ -2,9 +2,13 @@
 
 [English](README.md) · Polski
 
-Wiersz urywa się na jednej stronie, a odpowiedź czeka kilkanaście stron dalej. Jak złożyć taki artykuł i mieć pewność, że po drodze nie zniknęła cyfra? Zacznij od dwóch sztucznych stron. Po przejściu instrukcji otrzymasz tekst, wykaz zmian, indeks SQLite i ścieżkę czytania. Potem użyj własnego PDF-u.
+Wywiad ze Steve’em Wozniakiem w „Bajtku” nr 2/1985 zaczyna się na stronie 3. Po stronie 4 trzeba przeskoczyć od razu na 26. Dla czytelnika to jeden ruch ręką. Przy odczytywaniu skanu łatwo w tym miejscu wstawić w środek rozmowy 21 stron innych materiałów.
 
-To samodzielny, uproszczony warsztat. Zawiera lokalny OCR, ręczny skład, narzędzia Gildii, opcjonalne modele i kontrolowany eksport. Duże archiwum ma dodatkowe adaptery składu, panel decyzji i pomiary. Tutaj te czynności wykonujesz w plikach. W repozytorium nie ma skanów, tekstów pisma, wag modeli ani danych do logowania. Nie trzeba zakładać konta w chmurze.
+Ten poradnik pokazuje, jak z własnego PDF-u odtworzyć artykuł, który można przeczytać od początku do końca i przeszukać. Najpierw ułożysz szpalty w kolejności czytania i połączysz fragmenty z różnych stron.
+
+Przy korekcie skorzystasz z Gildii. Tak nazwaliśmy zestaw ról, w które możesz się kolejno wcielić. Jako Marchewa porównasz liczby ze skanem. Jako Vetinari przeczytasz cały artykuł i sprawdzisz, czy na styku dwóch stron nie urwała się myśl. Możesz też poprosić działającego na Macu Bielika o propozycje poprawek. Ty decydujesz, które przyjąć.
+
+Zacznij od dwóch przykładowych stron, które wygenerujesz na Macu. Tekst odczyta wbudowany w macOS mechanizm Apple Vision. Na tym etapie nie musisz pobierać modeli ani zakładać konta w chmurze.
 
 ## 1. Przygotuj Maca i uruchom przykład
 

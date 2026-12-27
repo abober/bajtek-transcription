@@ -2,9 +2,13 @@
 
 English · [Polski](README.pl.md)
 
-A line breaks off on one page and the answer turns up many pages later. How do you rebuild the article and catch a missing digit? Start with two synthetic pages. You will end up with a transcript, a change report, a SQLite index and a reading path. Then try your own PDF.
+The interview with Steve Wozniak in issue 2/1985 of the Polish computer magazine *Bajtek* starts on page 3. At the end of page 4, you flip straight to page 26. When you turn the scan into text, it’s easy to end up with 21 pages of unrelated material in the middle of the conversation.
 
-This independent starter kit includes local OCR, manual layout reconstruction, Guild tools, optional models and a review gate for export. The larger archive has additional layout adapters, a decision panel and benchmarks. Here you use files for those steps. The repository contains no magazine scans, article text, model weights or credentials. No cloud account is required.
+This guide shows you how to turn your own scanned PDF into an article you can read from start to finish and search. First, you’ll put the columns in reading order and join sections from different pages.
+
+For proofreading, we use a set of roles we call the Guild. You can take them on one at a time. As Carrot, you’ll check the numbers against the scan. As Vetinari, you’ll read the whole article to see if the train of thought breaks off where two pages meet. You can also run Bielik on your Mac to suggest edits. You decide which ones to keep.
+
+Start by generating two sample pages on your Mac. The first exercise uses Apple Vision, the text recognition software built into macOS. You can try it without downloading a model or setting up a cloud account.
 
 ## 1. Prepare a Mac and try the example
 
