@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "bajtek",
+  "source": "work/issue",
+  "review": {
+    "flag_confidence_below": 0.85,
+    "flag_shortening_above": 0.15,
+    "protected": ["caption", "code"],
+    "approval": "human"
+  },
+  "stages": [
+    {"action": "start", "owner": "twoflower", "deliverable": "source.html", "next": "twoflower"},
+    {"action": "assemble", "owner": "twoflower", "deliverable": "review.json", "next": "vetinari"},
+    {"action": "edit", "owner": "vetinari", "deliverable": "edited.txt", "next": "carrot"},
+    {"action": "check", "owner": "carrot", "deliverable": "changes.txt", "next": "zgredek"},
+    {"action": "handoff", "owner": "zgredek", "deliverable": "handoff.json", "next": "editor"},
+    {"action": "export", "owner": "editor", "deliverable": "transcript.txt", "next": null}
+  ],
+  "assistants": {
+    "edit": {"owner": "vetinari", "model": "Bielik 11B", "socket": "editor.sock"},
+    "tags": {"owner": "vetinari", "model": "Bielik 11B", "socket": "editor.sock"},
+    "crop": {"owner": "twoflower", "model": "Qwen3-VL", "socket": "vision.sock"},
+    "witness": {"owner": "twoflower", "model": "Bielik OCR Vision", "backend": "ollama"}
+  }
+}

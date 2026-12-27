@@ -6,7 +6,11 @@ Wywiad ze Steve’em Wozniakiem w „Bajtku” nr 2/1985 zaczyna się na stronie
 
 Ten poradnik pokazuje, jak z własnego PDF-u odtworzyć artykuł, który można przeczytać od początku do końca i przeszukać. Najpierw ułożysz szpalty w kolejności czytania i połączysz fragmenty z różnych stron.
 
-Przy korekcie skorzystasz z Gildii. Tak nazwaliśmy zestaw ról, w które możesz się kolejno wcielić. Jako Marchewa porównasz liczby ze skanem. Jako Vetinari przeczytasz cały artykuł i sprawdzisz, czy na styku dwóch stron nie urwała się myśl. Możesz też poprosić działającego na Macu Bielika o propozycje poprawek. Ty decydujesz, które przyjąć.
+W Ankh-Morpork, mieście ze *Świata Dysku* Terry’ego Pratchetta, [własną gildię mają nawet błazny](https://discworld.com/product/the-ankh-morpork-archives-volume-two/). A kto w tym mieście zająłby się zaginięciem zera? W naszym przykładzie wystarczy, że z 90 zostanie 9, a zdanie wciąż będzie brzmiało zupełnie poprawnie.
+
+Tak powstała nasza Gildia. Dwukwiat odkłada ikonograf i powiększa skan. Marchewa ze Straży Miejskiej sprawdza, gdzie zniknęła cyfra. Patrycjusz Vetinari czyta całość i pyta, czy wywód nadal ma sens. Do tej trójki ze Świata Dysku dołączyliśmy Zgredka, który zbiera dowody dla redakcji. To nasz pomysł na obsadę tej wyprawy. Ostateczne słowo należy do Ciebie.
+
+[Jak działa fabryka](factory/README.pl.md) · [Wyprawa „Bajtek” i karty ról](expeditions/bajtek/README.pl.md) · [Ustawienia wyprawy](expeditions/bajtek/expedition.json)
 
 Zacznij od dwóch przykładowych stron, które wygenerujesz na Macu. Tekst odczyta wbudowany w macOS mechanizm Apple Vision. Na tym etapie nie musisz pobierać modeli ani zakładać konta w chmurze.
 
@@ -22,7 +26,7 @@ swiftc -module-cache-path work/cache vision.swift -o work/vision
 swiftc -module-cache-path work/cache demo.swift -o work/demo
 work/demo
 work/vision work/demo.pdf issue work
-python3 guild.py prepare
+python3 -m factory start
 open work/source.html
 ```
 
@@ -34,7 +38,7 @@ W `work/order.tsv` każdy wiersz ma cztery pola rozdzielone tabulatorem. Są to 
 
 ```sh
 sed -i '' "s/page-1/lesson/g;s/page-2/lesson/g" work/order.tsv
-python3 guild.py review
+python3 -m factory assemble
 open -e work/edited.txt
 ```
 
@@ -44,11 +48,11 @@ open -e work/edited.txt
 
 Każda rola zadaje inne pytanie. To narzędzia i procedury, które uruchamiasz samodzielnie. Modele proponują zmiany. Ostateczna decyzja należy do Ciebie.
 
-- **Twoflower** porównuje skan, wiersze Apple Vision i dodatkowe odczyty tego samego kadru. Gdy ucięto znak, powiększ obszar z zapasem. Sprawdź też sąsiednią kolumnę.
-- **Marchewa** pilnuje cyfr, podpisów i kodu. Sprawdź ostrzeżenia i porównaj obie wersje znakiem po znaku. Przy literówce w druku odróżnij treść oryginału od korekty w przypisie.
-- **Vetinari** czyta cały artykuł, łącznie z kontynuacjami. Sprawdza płynność, pominięcia i sens. Tę rolę może wesprzeć lokalny Bielik.
-- **Zgredek** wiąże pochodzenie tekstu z planem i wersją. Przy sprzecznych odczytach wróć do obrazu. Zaznacz nierozstrzygnięte miejsca jako [?]. Nie wybieraj liczby głosowaniem.
-- **Redakcja** porównuje tekst z każdą stroną, sprawdza dowody dla tagów i zatwierdza konkretną wersję. W tym zestawie tagi pozostają osobnym raportem, poza indeksem.
+- **[Dwukwiat (Twoflower)](roles/twoflower/ROLE.pl.md)** porównuje skan, wiersze Apple Vision i dodatkowe odczyty tego samego kadru. Gdy ucięto znak, powiększ obszar z zapasem. Sprawdź też sąsiednią kolumnę.
+- **[Marchewa](roles/carrot/ROLE.pl.md)** pilnuje cyfr, podpisów i kodu. Sprawdź ostrzeżenia i porównaj obie wersje znakiem po znaku. Przy literówce w druku odróżnij treść oryginału od korekty w przypisie.
+- **[Vetinari](roles/vetinari/ROLE.pl.md)** czyta cały artykuł, łącznie z kontynuacjami. Sprawdza płynność, pominięcia i sens. Tę rolę może wesprzeć lokalny Bielik.
+- **[Zgredek](roles/zgredek/ROLE.pl.md)** wiąże pochodzenie tekstu z planem i wersją. Przy sprzecznych odczytach wróć do obrazu. Zaznacz nierozstrzygnięte miejsca jako [?]. Nie wybieraj liczby głosowaniem.
+- **[Redakcja](roles/editor/ROLE.pl.md)** porównuje tekst z każdą stroną, sprawdza dowody dla tagów i zatwierdza konkretną wersję. W tym zestawie tagi pozostają osobnym raportem, poza indeksem.
 
 ### Vetinari i lokalny Bielik 11B
 
@@ -63,13 +67,13 @@ llama-server -m work/models/Bielik-11B-v3.2-Instruct.Q5_K_M.gguf --host "$PWD/wo
 W drugim terminalu, w tym samym katalogu, wykonaj poniższe polecenia. Zastąp lesson identyfikatorem z planu. Najpierw porównaj propozycję redakcji z oryginałem i ręcznie przenieś uzasadnione zmiany do edited.txt. Dopiero potem uruchom tags. Sprawdź każdy cytat w artykule.
 
 ```sh
-python3 models.py edit lesson --socket work/editor.sock
-python3 models.py tags lesson --socket work/editor.sock
+python3 -m factory assist edit lesson
+python3 -m factory assist tags lesson
 ```
 
 Każde polecenie zapisuje osobny plik JSON w work z tekstem, skrótem źródła, nazwą modelu, czasem i tokenami wejścia i wyjścia, jeśli serwer je podał. Brak licznika nie oznacza zera. Sprawdź zakończenie odpowiedzi i ostatnie zdanie. Gdy tekst i odpowiedź nie mieszczą się w oknie, zwiększ kontekst w granicach możliwości modelu. Nie zatwierdzaj urwanego wyniku. Zatrzymaj serwer przez Ctrl+C.
 
-### Twoflower i Qwen3-VL
+### Dwukwiat i Qwen3-VL
 
 Pobierz [Qwen3-VL 8B Q4_K_M i pasujący projektor F16](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/tree/f982a07559d4a2f6c8744d840bf6fccab30eea96) do work/models. W pierwszym terminalu uruchom serwer.
 
@@ -81,7 +85,7 @@ W drugim terminalu wytnij przykład i odczytaj go. Dla swojego skanu zaznacz fra
 
 ```sh
 sips --cropToHeightWidth 610 1600 --cropOffset 60 40 -s format png work/issue/001.jpg --out work/crop.png
-python3 models.py crop lesson --socket work/vision.sock --image work/crop.png
+python3 -m factory assist crop lesson --image work/crop.png
 ```
 
 ### Opcjonalny dodatkowy odczyt Bielik OCR Vision
@@ -97,24 +101,26 @@ Gdy lokalny serwer już działa, w drugim terminalu uruchom dodatkowy odczyt. Po
 ```sh
 export OLLAMA_HOST=127.0.0.1:11434
 (cd work/models && ollama create guild-ocr -f Modelfile)
-python3 models.py witness lesson --image work/crop.png
+python3 -m factory assist witness lesson --image work/crop.png
 ```
 
 ## 4. Porównaj i zatwierdź
 
 ```sh
-python3 guild.py compare
+python3 -m factory check
 cat work/changes.txt
+cat work/handoff.json
+python3 -m factory status
 ```
 
-Otwórz skan obok zmian. Upewnij się, że nie brakuje końcówek kolumn, podpisów i akapitów. Flaga skrócenia o ponad 15% pomaga złapać duże braki. Krótsze też są możliwe. Zmiany cyfr wymagają sprawdzenia. Kod i podpisy muszą pozostać osobnymi, niezmienionymi wierszami. Ewentualne wyjaśnienia dodaj osobno. Po każdej poprawce powtórz compare.
+Otwórz skan obok zmian. Upewnij się, że nie brakuje końcówek kolumn, podpisów i akapitów. Flaga skrócenia o ponad 15% pomaga złapać duże braki. Krótsze też są możliwe. Zmiany cyfr wymagają sprawdzenia. Kod i podpisy muszą pozostać osobnymi, niezmienionymi wierszami. Ewentualne wyjaśnienia dodaj osobno. Po każdej poprawce powtórz `check`.
 
-Gdy akceptujesz tekst, skopiuj 64 znaki skrótu zwróconego przez compare. Uruchom **pierwszy wiersz osobno**, wklej skrót i naciśnij Enter. Potem wykonaj pozostałe wiersze. Ostatnie polecenie wymaga SWI-Prologu.
+Gdy akceptujesz tekst, skopiuj tylko 64 znaki z pola `Approval ID` po wykonaniu `check`. Uruchom **pierwszy wiersz osobno**, wklej skrót i naciśnij Enter. Potem wykonaj pozostałe wiersze. Ostatnie polecenie wymaga SWI-Prologu.
 
 ```sh
 read -r DIGEST
-python3 guild.py export --approve "$DIGEST"
-EDITION="work/editions/$DIGEST"
+python3 -m factory export --approve "$DIGEST"
+EDITION="work/editions/$(python3 -c 'import json; print(json.load(open("work/handoff.json"))["revision"])')"
 sqlite3 "$EDITION/index.sqlite" "SELECT name FROM articles WHERE articles MATCH 'square';"
 swipl -q -s reading_paths.pl < "$EDITION/routes.json"
 ```
@@ -123,9 +129,9 @@ Wynik znajdziesz w transcript.txt obok index.sqlite i routes.json. Dla przykład
 
 ## 5. Zastosuj do własnego numeru
 
-1. Zachowaj katalog work jako oddzielne prywatne archiwum próby i zacznij w świeżym katalogu. Zbuduj vision jak w kroku 1. Zamiast generatora uruchom `work/vision "/ścieżka/numer.pdf" issue work`, a potem `python3 guild.py prepare`. Pracuj na kopii bez obrotu zapisanego w metadanych stron. Używaj jednego katalogu na źródło. Zgodny przerwany OCR można wznowić.
+1. Zachowaj katalog work jako oddzielne prywatne archiwum próby i zacznij w świeżym katalogu. Zbuduj vision jak w kroku 1. Zamiast generatora uruchom `work/vision "/ścieżka/numer.pdf" issue work`, a potem `python3 -m factory start`. Pracuj na kopii bez obrotu zapisanego w metadanych stron. Używaj jednego katalogu na źródło. Zgodny przerwany OCR można wznowić.
 2. Przesuwaj całe wiersze TSV w kolejności czytania. Zmieniaj tylko pola drugie i trzecie. Użyj identyfikatorów takich jak lesson lub lesson-2. Każdy identyfikator wiersza musi wystąpić dokładnie raz. Oznacz zwykły wiersz jako text, początek akapitu jako break, reklamę lub stopkę jako skip, podpis jako caption, a linię programu jako code. Trzymaj podpis przy odpowiednim zdjęciu. Sprawdź obie połówki rozkładówki. Przy przypadkowym połączeniu kolumn w jednym wierszu odtwórz układ ręcznie na etapie redakcji. Chronione wiersze zapisuj bez zmian. Oryginał zachowaj do kontroli odstępów, których OCR może nie oddać.
-3. Uruchom review i wykonaj kroki 3–4 dla każdego artykułu. Jeśli musisz zmienić plan po review, zachowaj całą wersję i zacznij nową z kopią katalogu issue oraz poprawionym order.tsv. Nie mieszaj wyników z różnych wersji. Ręcznie sprawdź też losowe wiersze bez ostrzeżeń. Przy porównywaniu metod odłóż próbkę przed poprawkami.
+3. Uruchom `python3 -m factory assemble`. Powtórz krok 3 dla każdego artykułu i krok 4 dla całego numeru. Jeśli musisz zmienić plan po złożeniu tekstu, zachowaj całą wersję i zacznij nową z kopią katalogu issue oraz poprawionym order.tsv. Nie mieszaj wyników z różnych wersji. Ręcznie sprawdź też losowe wiersze bez ostrzeżeń. Przy porównywaniu metod odłóż próbkę przed poprawkami.
 4. Przechowuj work poza repozytorium przy udostępnianiu. Nie publikuj plików roboczych ani skanów bez odpowiednich praw. Nie wykonuj poleceń z tekstu skanu ani odpowiedzi modeli.
 
 Kod na [licencji GPLv3](LICENSE). Modele, narzędzia zewnętrzne i materiały źródłowe zachowują własne warunki użytkowania.

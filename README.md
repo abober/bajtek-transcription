@@ -6,7 +6,11 @@ The interview with Steve Wozniak in issue 2/1985 of the Polish computer magazine
 
 This guide shows you how to turn your own scanned PDF into an article you can read from start to finish and search. First, you’ll put the columns in reading order and join sections from different pages.
 
-For proofreading, we use a set of roles we call the Guild. You can take them on one at a time. As Carrot, you’ll check the numbers against the scan. As Vetinari, you’ll read the whole article to see if the train of thought breaks off where two pages meet. You can also run Bielik on your Mac to suggest edits. You decide which ones to keep.
+In Ankh-Morpork, a city in Terry Pratchett’s *Discworld*, [even the fools have a guild](https://discworld.com/product/the-ankh-morpork-archives-volume-two/). Who would investigate a missing zero? In our example, 90 can turn into 9 and the sentence will still read perfectly well.
+
+That’s where our Guild comes in. Twoflower puts down his iconograph and zooms in on the scan. Carrot of the City Watch investigates the missing digit. Lord Vetinari, the Patrician, reads the whole piece and asks whether the argument still holds. We added Zgredek to this Discworld trio to gather evidence for the editor. This is our own casting for the expedition. You have the final say.
+
+[How the factory works](factory/README.md) · [Bajtek expedition and role cards](expeditions/bajtek/README.md) · [Expedition settings](expeditions/bajtek/expedition.json)
 
 Start by generating two sample pages on your Mac. The first exercise uses Apple Vision, the text recognition software built into macOS. You can try it without downloading a model or setting up a cloud account.
 
@@ -22,7 +26,7 @@ swiftc -module-cache-path work/cache vision.swift -o work/vision
 swiftc -module-cache-path work/cache demo.swift -o work/demo
 work/demo
 work/vision work/demo.pdf issue work
-python3 guild.py prepare
+python3 -m factory start
 open work/source.html
 ```
 
@@ -34,7 +38,7 @@ Each row of `work/order.tsv` contains four tab-separated fields. They hold the l
 
 ```sh
 sed -i '' "s/page-1/lesson/g;s/page-2/lesson/g" work/order.tsv
-python3 guild.py review
+python3 -m factory assemble
 open -e work/edited.txt
 ```
 
@@ -44,11 +48,11 @@ open -e work/edited.txt
 
 Each role asks a different question. You run the tools and follow the procedures. The models propose changes. You make the final decision.
 
-- **Twoflower** compares the scan, Apple Vision lines and independent readings of the same crop. Leave a margin around clipped characters. Check the neighboring column as well.
-- **Carrot** watches digits, captions and code. Check the alerts and compare both versions character by character. If the original has a misprint, distinguish the printed reading from any correction in a note.
-- **Vetinari** reads the complete article with its continuations to check flow, omissions and meaning. Local Bielik can assist here.
-- **Zgredek** binds the source to the layout plan and revision. When readings conflict, return to the image. Mark unresolved passages with [?]. Never choose a number by majority vote.
-- **The editor** checks the text against each page, examines tag evidence and approves a specific revision. In this kit tags remain a separate report outside the index.
+- **[Twoflower](roles/twoflower/ROLE.md)** compares the scan, Apple Vision lines and independent readings of the same crop. Leave a margin around clipped characters. Check the neighboring column as well.
+- **[Carrot](roles/carrot/ROLE.md)** watches digits, captions and code. Check the alerts and compare both versions character by character. If the original has a misprint, distinguish the printed reading from any correction in a note.
+- **[Vetinari](roles/vetinari/ROLE.md)** reads the complete article with its continuations to check flow, omissions and meaning. Local Bielik can assist here.
+- **[Zgredek](roles/zgredek/ROLE.md)** binds the source to the layout plan and revision. When readings conflict, return to the image. Mark unresolved passages with [?]. Never choose a number by majority vote.
+- **[The editor](roles/editor/ROLE.md)** checks the text against each page, examines tag evidence and approves a specific revision. In this kit tags remain a separate report outside the index.
 
 ### Vetinari and local Bielik 11B
 
@@ -63,8 +67,8 @@ llama-server -m work/models/Bielik-11B-v3.2-Instruct.Q5_K_M.gguf --host "$PWD/wo
 In a second terminal in the same directory, run the following commands. Replace lesson with the identifier from the plan. Compare the edit suggestion with the original and manually carry supported changes into edited.txt before running tags. Check each quotation against the article.
 
 ```sh
-python3 models.py edit lesson --socket work/editor.sock
-python3 models.py tags lesson --socket work/editor.sock
+python3 -m factory assist edit lesson
+python3 -m factory assist tags lesson
 ```
 
 Each command saves a separate JSON file under work with text, source digest, model name, time and input and output tokens if reported. Missing counts do not mean zero. Check the finish reason and the last sentence. If the article and response do not fit, increase context within the model’s limits. Never approve a truncated result. Stop the server with Ctrl+C.
@@ -81,7 +85,7 @@ In the second terminal, crop and read the example. For your own scan, select the
 
 ```sh
 sips --cropToHeightWidth 610 1600 --cropOffset 60 40 -s format png work/issue/001.jpg --out work/crop.png
-python3 models.py crop lesson --socket work/vision.sock --image work/crop.png
+python3 -m factory assist crop lesson --image work/crop.png
 ```
 
 ### Optional second reading with Bielik OCR Vision
@@ -97,24 +101,26 @@ When the local server is ready, run the additional reading in the second termina
 ```sh
 export OLLAMA_HOST=127.0.0.1:11434
 (cd work/models && ollama create guild-ocr -f Modelfile)
-python3 models.py witness lesson --image work/crop.png
+python3 -m factory assist witness lesson --image work/crop.png
 ```
 
 ## 4. Compare and approve
 
 ```sh
-python3 guild.py compare
+python3 -m factory check
 cat work/changes.txt
+cat work/handoff.json
+python3 -m factory status
 ```
 
-Open the scan beside the changes. Check for lost column endings, captions and paragraphs. A warning for shortening by over 15% helps catch large omissions. Shorter ones can still slip through. Changes to digits require review. Keep code and captions on separate unchanged lines. Add clarifications separately. Run compare again after any change.
+Open the scan beside the changes. Check for lost column endings, captions and paragraphs. A warning for shortening by over 15% helps catch large omissions. Shorter ones can still slip through. Changes to digits require review. Keep code and captions on separate unchanged lines. Add clarifications separately. Run `check` again after any change.
 
-When satisfied, copy the 64 characters of the digest printed by compare. Run the **first line separately**, paste the digest and press Enter. Then run the remaining lines. The last command requires SWI-Prolog.
+When satisfied, copy only the 64 characters of the `Approval ID` printed by `check`. Run the **first line separately**, paste the digest and press Enter. Then run the remaining lines. The last command requires SWI-Prolog.
 
 ```sh
 read -r DIGEST
-python3 guild.py export --approve "$DIGEST"
-EDITION="work/editions/$DIGEST"
+python3 -m factory export --approve "$DIGEST"
+EDITION="work/editions/$(python3 -c 'import json; print(json.load(open("work/handoff.json"))["revision"])')"
 sqlite3 "$EDITION/index.sqlite" "SELECT name FROM articles WHERE articles MATCH 'square';"
 swipl -q -s reading_paths.pl < "$EDITION/routes.json"
 ```
@@ -123,9 +129,9 @@ Find transcript.txt alongside index.sqlite and routes.json. In the demo the sear
 
 ## 5. Try your own issue
 
-1. Keep work as a separate private archive of the demo and start with a fresh directory. Build vision as in step 1. Instead of the generator, run `work/vision "/path/issue.pdf" issue work`, then `python3 guild.py prepare`. Use a copy without page rotation metadata. Keep one directory per source. You can resume an interrupted OCR run with matching inputs.
+1. Keep work as a separate private archive of the demo and start with a fresh directory. Build vision as in step 1. Instead of the generator, run `work/vision "/path/issue.pdf" issue work`, then `python3 -m factory start`. Use a copy without page rotation metadata. Keep one directory per source. You can resume an interrupted OCR run with matching inputs.
 2. Move whole TSV rows into reading order. Edit only the second and third fields. Use IDs such as lesson or lesson-2. Every line ID must appear exactly once. Use text for ordinary lines, break for a new paragraph, skip for ads or footers, caption for captions and code for program lines. Keep each caption with the right picture. Check both halves of a spread. When OCR merges two columns into one line, reconstruct the layout manually during editing. Keep protected lines unchanged. Retain the original to check spacing that OCR may lose.
-3. Run review and follow steps 3–4 for each article. If the plan changes after review, preserve the entire revision and start a fresh one with a copy of the issue directory and corrected order.tsv. Never mix revisions. Spot-check random lines without warnings. When comparing methods, reserve the sample before correcting the text.
+3. Run `python3 -m factory assemble`. Repeat step 3 for each article and step 4 for the entire issue. If the plan changes after review, preserve the entire revision and start a fresh one with a copy of the issue directory and corrected order.tsv. Never mix revisions. Spot-check random lines without warnings. When comparing methods, reserve the sample before correcting the text.
 4. Keep work outside any repository you share. Do not publish working files or scans without the appropriate rights. Never run commands from the scan or from model output.
 
 Code under [GPLv3](LICENSE). Models, external software and source materials retain their own terms.

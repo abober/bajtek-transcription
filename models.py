@@ -54,7 +54,7 @@ def generate(client, payload, ollama=False):
         client.close()
 
 
-def run(args):
+def run(args, instructions='', owner=None):
     groups = checked()
     if args.article not in groups:
         raise ValueError('Select an article from order.tsv')
@@ -75,16 +75,23 @@ def run(args):
         text = (blocks((ROOT/'raw.txt').read_text()) if args.job=='edit' else compare()[0])[args.article]
         message = dict(role='user',content=(EDIT if args.job=='edit' else TAGS)+'\n\n'+text)
         source = sha256(text.encode()).hexdigest()
+    if instructions:
+        if isinstance(message['content'],list):
+            message['content'][0]['text'] = instructions+'\n'+OCR
+        else:
+            message['content'] = instructions+'\n'+message['content']
     if ollama:
         client = HTTPConnection('127.0.0.1',11434,timeout=900)
         payload = dict(model='guild-ocr',stream=False,options=dict(temperature=0,num_predict=2048),
-                       messages=[dict(role='user',content=OCR,images=[b64])])
+                       messages=[dict(role='user',content=message['content'][0]['text'],images=[b64])])
     else:
         client = Local(args.socket)
         payload = dict(messages=[message],temperature=0,max_tokens=8192 if args.job=='edit' else 2048,
                        stream=False)
     result = generate(client,payload,ollama)
     result.update(article=args.article,job=args.job,source=source)
+    if owner:
+        result.update(role=owner, instructions=sha256(instructions.encode()).hexdigest())
     target = ROOT/f'{args.article}-{args.job}-{time.time_ns()}.json'
     target.write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print(target)
