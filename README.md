@@ -1,0 +1,127 @@
+# From a scan to your own transcript with the Guild
+
+English · [Polski](README.pl.md)
+
+A line breaks off on one page and the answer turns up many pages later. How do you rebuild the article and catch a missing digit? Start with two synthetic pages. You will end up with a transcript, a change report, a SQLite index and a reading path. Then try your own PDF.
+
+This independent starter kit includes local OCR, manual layout reconstruction, Guild tools, optional models and a review gate for export. The larger archive has additional layout adapters, a decision panel and benchmarks. Here you use files for those steps. The repository contains no magazine scans, article text, model weights or credentials. No cloud account is required.
+
+## 1. Prepare a Mac and try the example
+
+Download the ZIP from **Code**, extract it to a short path outside cloud-synced folders and open Terminal in the directory containing this file. You need macOS with Polish support in Apple Vision, Xcode tools (`xcode-select --install`), Python 3.11+ with SQLite FTS5 and the sqlite3 command. Optional [SWI-Prolog](https://www.swi-prolog.org/Download.html) provides swipl. With Homebrew you can use `brew install python swi-prolog`. No pip packages are needed. Try the first run without models.
+
+```sh
+umask 077
+mkdir -p work/cache
+python3 -m unittest -q
+swiftc -module-cache-path work/cache vision.swift -o work/vision
+swiftc -module-cache-path work/cache demo.swift -o work/demo
+work/demo
+work/vision work/demo.pdf issue work
+python3 guild.py prepare
+open work/source.html
+```
+
+The scan appears on the left and recognized lines with identifiers on the right. Open the image to zoom in. The example has three lines on each of two pages. For a language error, check Polish support in Vision. If an isolated environment blocks OCR, use a regular local Terminal session.
+
+## 2. Assemble an article
+
+Each row of `work/order.tsv` contains four tab-separated fields. They hold the line ID, article name, type and original reading. For the demo, combine the two pages under the name `lesson`. The sed command below is only for the example.
+
+```sh
+sed -i '' "s/page-1/lesson/g;s/page-2/lesson/g" work/order.tsv
+python3 guild.py review
+open -e work/edited.txt
+```
+
+`work/raw.txt` contains the assembled OCR. Edit only `work/edited.txt` in plain text mode. Keep the headings starting with `## `. Check the warnings in `work/review.json`, especially the line with 90. You can proceed to step 4 or try the models first.
+
+## 3. Call in the Guild
+
+Each role asks a different question. You run the tools and follow the procedures. The models propose changes. You make the final decision.
+
+- **Twoflower** compares the scan, Apple Vision lines and independent readings of the same crop. Leave a margin around clipped characters. Check the neighboring column as well.
+- **Carrot** watches digits, captions and code. Check the alerts and compare both versions character by character. If the original has a misprint, distinguish the printed reading from any correction in a note.
+- **Vetinari** reads the complete article with its continuations to check flow, omissions and meaning. Local Bielik can assist here.
+- **Zgredek** binds the source to the layout plan and revision. When readings conflict, return to the image. Mark unresolved passages with [?]. Never choose a number by majority vote.
+- **The editor** checks the text against each page, examines tag evidence and approves a specific revision. In this kit tags remain a separate report outside the index.
+
+### Vetinari and local Bielik 11B
+
+Download [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) with Unix socket support (tested with b12444) and [Bielik 11B v3.2 Q5_K_M](https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct-GGUF/tree/6b1cb2981d28d3c70a49f3f25ba2031d4e7355f3). Place the GGUF file in work/models and add llama-server to PATH. Run one model at a time. Start the server in the first terminal.
+
+```sh
+umask 077
+mkdir -p work/models
+llama-server -m work/models/Bielik-11B-v3.2-Instruct.Q5_K_M.gguf --host "$PWD/work/editor.sock" -np 1 -c 16384 --no-webui
+```
+
+In a second terminal in the same directory, run the following commands. Replace lesson with the identifier from the plan. Compare the edit suggestion with the original and manually carry supported changes into edited.txt before running tags. Check each quotation against the article.
+
+```sh
+python3 models.py edit lesson --socket work/editor.sock
+python3 models.py tags lesson --socket work/editor.sock
+```
+
+Each command saves a separate JSON file under work with text, source digest, model name, time and input and output tokens if reported. Missing counts do not mean zero. Check the finish reason and the last sentence. If the article and response do not fit, increase context within the model’s limits. Never approve a truncated result. Stop the server with Ctrl+C.
+
+### Twoflower and Qwen3-VL
+
+Download [Qwen3-VL 8B Q4_K_M and the matching F16 projector](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/tree/f982a07559d4a2f6c8744d840bf6fccab30eea96) to work/models. Start the server in the first terminal.
+
+```sh
+llama-server -m work/models/Qwen3VL-8B-Instruct-Q4_K_M.gguf --mmproj work/models/mmproj-Qwen3VL-8B-Instruct-F16.gguf --host "$PWD/work/vision.sock" -np 1 -c 16384 --no-webui
+```
+
+In the second terminal, crop and read the example. For your own scan, select the area in Preview, crop a copy and export a PNG. Adjust the image path and article ID. Never reuse positions across issues.
+
+```sh
+sips --cropToHeightWidth 610 1600 --cropOffset 60 40 -s format png work/issue/001.jpg --out work/crop.png
+python3 models.py crop lesson --socket work/vision.sock --image work/crop.png
+```
+
+### Optional second reading with Bielik OCR Vision
+
+Stop Qwen. Use [Ollama](https://github.com/ollama/ollama/releases) and the [custom OCR model with its Modelfile](https://huggingface.co/rafw007/bielik-custom-ocr-vision-GGUF/tree/5588d0a7ae4196bdc2195b9938ebaa659a1b3cb0). Place the original Modelfile and matching Q4_K_M GGUF together in work/models. Check the FROM directive. This is a separate vision model. The adapter needs a free port 11434 and a local Ollama build supporting images. Do not reuse someone else’s running server.
+
+```sh
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_MODELS="$PWD/work/ollama" ollama serve
+```
+
+When the local server is ready, run the additional reading in the second terminal. Stop the server afterwards. This optional adapter was outside the installation test for this release.
+
+```sh
+export OLLAMA_HOST=127.0.0.1:11434
+(cd work/models && ollama create guild-ocr -f Modelfile)
+python3 models.py witness lesson --image work/crop.png
+```
+
+## 4. Compare and approve
+
+```sh
+python3 guild.py compare
+cat work/changes.txt
+```
+
+Open the scan beside the changes. Check for lost column endings, captions and paragraphs. A warning for shortening by over 15% helps catch large omissions. Shorter ones can still slip through. Changes to digits require review. Keep code and captions on separate unchanged lines. Add clarifications separately. Run compare again after any change.
+
+When satisfied, copy the 64 characters of the digest printed by compare. Run the **first line separately**, paste the digest and press Enter. Then run the remaining lines. The last command requires SWI-Prolog.
+
+```sh
+read -r DIGEST
+python3 guild.py export --approve "$DIGEST"
+EDITION="work/editions/$DIGEST"
+sqlite3 "$EDITION/index.sqlite" "SELECT name FROM articles WHERE articles MATCH 'square';"
+swipl -q -s reading_paths.pl < "$EDITION/routes.json"
+```
+
+Find transcript.txt alongside index.sqlite and routes.json. In the demo the search should return lesson and Prolog should show a turn from page 1 to 2. Re-exporting the same revision is blocked. The digest guards against accidental changes after review. It cannot certify quality.
+
+## 5. Try your own issue
+
+1. Keep work as a separate private archive of the demo and start with a fresh directory. Build vision as in step 1. Instead of the generator, run `work/vision "/path/issue.pdf" issue work`, then `python3 guild.py prepare`. Use a copy without page rotation metadata. Keep one directory per source. You can resume an interrupted OCR run with matching inputs.
+2. Move whole TSV rows into reading order. Edit only the second and third fields. Use IDs such as lesson or lesson-2. Every line ID must appear exactly once. Use text for ordinary lines, break for a new paragraph, skip for ads or footers, caption for captions and code for program lines. Keep each caption with the right picture. Check both halves of a spread. When OCR merges two columns into one line, reconstruct the layout manually during editing. Keep protected lines unchanged. Retain the original to check spacing that OCR may lose.
+3. Run review and follow steps 3–4 for each article. If the plan changes after review, preserve the entire revision and start a fresh one with a copy of the issue directory and corrected order.tsv. Never mix revisions. Spot-check random lines without warnings. When comparing methods, reserve the sample before correcting the text.
+4. Keep work outside any repository you share. Do not publish working files or scans without the appropriate rights. Never run commands from the scan or from model output.
+
+Code under [GPLv3](LICENSE). Models, external software and source materials retain their own terms.

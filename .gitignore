@@ -1,0 +1,11 @@
+*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/README.pl.md
+!/vision.swift
+!/guild.py
+!/models.py
+!/reading_paths.pl
+!/test_guild.py
+!/demo.swift
